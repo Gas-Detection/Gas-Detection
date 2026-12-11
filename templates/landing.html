@@ -1,0 +1,307 @@
+{% extends "public_base.html" %}
+
+{% block title %}GasGuard AI | AI-Powered Gas Leakage Detection{% endblock %}
+
+{% block nav_links %}
+<a href="#features" class="hidden md:inline px-3 py-2 hover:text-white" style="color:var(--text-secondary)">Features</a>
+<a href="#predict" class="hidden md:inline px-3 py-2 hover:text-white" style="color:var(--text-secondary)">Prediction</a>
+<a href="#how" class="hidden md:inline px-3 py-2 hover:text-white" style="color:var(--text-secondary)">How it works</a>
+<a href="#security" class="hidden md:inline px-3 py-2 hover:text-white" style="color:var(--text-secondary)">Security</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- =========================================================
+     HERO
+========================================================= -->
+<section class="hero overflow-hidden" id="top">
+    <div class="hero-stage" data-hero3d="hero" aria-hidden="true"></div>
+
+    <div class="relative max-w-7xl mx-auto px-4 md:px-6 py-16 w-full">
+        <div class="max-w-2xl" data-hero-content>
+            <p class="hero-badge mb-6" data-hero-item>
+                <span class="tag">LIVE</span>
+                <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>AI gas safety platform</span>
+            </p>
+            <h1 class="display text-5xl sm:text-6xl lg:text-7xl 2xl:text-8xl" data-split>
+                Detect gas leaks before they become <span class="neon-text">disasters.</span>
+            </h1>
+            <p class="text-lg md:text-xl mt-7 max-w-xl" style="color:var(--text-secondary)" data-hero-item>
+                GasGuard AI watches seven gas sensors in every room, predicts leaks in real time and tells you exactly
+                what to do - from closing the gas valve to sending an SOS with your location.
+            </p>
+            <div class="flex flex-wrap gap-3 mt-9" data-hero-item>
+                {% if current_user %}
+                <a href="{{ url_for('dashboard') }}#predict" class="btn btn-primary text-base px-7 py-3.5" data-magnetic>🔍 Predict gas leakage</a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-ghost text-base px-7 py-3.5" data-magnetic="0.2">Open dashboard</a>
+                {% else %}
+                {% if allow_registration %}<a href="{{ url_for('register') }}" class="btn btn-primary text-base px-7 py-3.5" data-magnetic>Create free account →</a>{% endif %}
+                <a href="{{ url_for('login') }}" class="btn btn-ghost text-base px-7 py-3.5" data-magnetic="0.2">Log in</a>
+                {% endif %}
+            </div>
+            <div class="flex flex-wrap gap-x-6 gap-y-2 mt-9 text-sm" style="color:var(--text-secondary)" data-hero-item>
+                <span>✦ {{ features|length }} gas sensors</span>
+                <span>✦ 0-100 risk score</span>
+                <span>✦ 2-second live updates</span>
+                <span>✦ One-tap SOS</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating status chips (decorative) -->
+    <div class="hidden xl:block absolute inset-0 pointer-events-none" aria-hidden="true">
+        <div class="float-chip glass" style="right:3%;top:44%" data-float="1">
+            <span class="pill sev-SAFE">SAFE</span><span>Kitchen · <b>4</b>/100</span>
+        </div>
+        <div class="float-chip glass" style="right:30%;top:68%" data-float="2">
+            <span class="pill sev-HIGH">HIGH</span><span>LPG Storage · <b>72</b>/100</span>
+        </div>
+        <div class="float-chip glass" style="right:4%;top:74%" data-float="3">
+            <span>🚒</span><span>Fire station · <b>0.8 km</b></span>
+        </div>
+    </div>
+
+    <div class="scroll-cue hidden md:block" aria-hidden="true"></div>
+</section>
+
+<!-- =========================================================
+     MARQUEE
+========================================================= -->
+<section class="py-8 marquee" aria-hidden="true" style="border-block:1px solid var(--border)">
+    <div class="marquee-track">
+        {% for _ in range(2) %}
+        <span>LPG</span><span class="hot">Methane</span><span>Carbon monoxide</span><span class="hot">Hydrogen</span>
+        <span>Smoke</span><span class="hot">Alcohol vapour</span><span>Air quality</span><span class="hot">Propane</span>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- =========================================================
+     STATS
+========================================================= -->
+<section class="max-w-7xl mx-auto px-4 md:px-6 py-20">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" data-reveal-stagger>
+        <div class="card p-6 text-center"><p class="stat-num neon-text" data-count="20">20</p><p class="text-sm mt-2" style="color:var(--text-secondary)">safety features</p></div>
+        <div class="card p-6 text-center"><p class="stat-num neon-text" data-count="{{ features|length }}">{{ features|length }}</p><p class="text-sm mt-2" style="color:var(--text-secondary)">gas sensors per zone</p></div>
+        <div class="card p-6 text-center"><p class="stat-num neon-text" data-count="5">5</p><p class="text-sm mt-2" style="color:var(--text-secondary)">severity levels</p></div>
+        <div class="card p-6 text-center"><p class="stat-num neon-text" data-count="2" data-suffix="s">2s</p><p class="text-sm mt-2" style="color:var(--text-secondary)">live refresh</p></div>
+    </div>
+</section>
+
+<!-- =========================================================
+     PREDICTION
+========================================================= -->
+<section id="predict" class="max-w-7xl mx-auto px-4 md:px-6 py-20 grid grid-cols-1 lg:grid-cols-2 gap-14 items-center scroll-mt-24">
+    <div>
+        <p class="eyebrow mb-4">Gas leakage prediction</p>
+        <h2 class="section-title" data-split>Enter 7 readings. Get an answer in a second.</h2>
+        <p class="mt-5 text-lg" style="color:var(--text-secondary)" data-reveal>
+            <strong class="text-white">Predict Leakage</strong> is the first screen after you log in. Type the values
+            from your sensors - or load a sample - and GasGuard AI returns:
+        </p>
+        <ul class="feature-list mt-5" data-reveal-stagger>
+            <li>Leak / no-leak verdict with confidence</li>
+            <li>Risk score from 0 to 100 and a severity level</li>
+            <li>Which sensors drive the risk and the likely gas</li>
+            <li>A clear action - from "no action" to "immediate shutdown"</li>
+        </ul>
+        <a href="{{ url_for('dashboard') }}#predict" class="btn btn-primary mt-9 px-7 py-3.5" data-magnetic>🔍 Start predicting</a>
+    </div>
+
+    <div class="tilt-scene" aria-hidden="true" data-reveal>
+        <div class="card tilt p-6" data-tilt="10">
+            <div class="flex items-center justify-between mb-4">
+                <p class="font-display font-semibold">Sensor readings</p>
+                <span class="text-xs" style="color:var(--text-muted)">Live analysis</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+                {% for f in features %}
+                <div class="{{ 'col-span-2' if loop.last else '' }}">
+                    <p class="text-xs mb-1" style="color:var(--text-muted)">{{ sensor_info[f].label }} · {{ sensor_info[f].gas }}</p>
+                    <div class="input">{{ [803, 534, 509, 488, 619, 752, 569][loop.index0] }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mt-5 mini-card flex items-center justify-between depth-2" style="border-color:rgba(255,59,92,.45);box-shadow:0 0 30px -10px rgba(255,59,92,.7)">
+                <div>
+                    <p class="font-display font-bold text-lg" style="color:#ff8a9d">Leakage detected</p>
+                    <p class="text-xs" style="color:var(--text-secondary)">Confidence 100% · Immediate emergency shutdown</p>
+                </div>
+                <div class="text-right">
+                    <p class="font-display text-3xl font-bold">96<span class="text-sm" style="color:var(--text-muted)">/100</span></p>
+                    <span class="pill sev-CRITICAL">CRITICAL</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     FEATURES (bento)
+========================================================= -->
+<section id="features" class="scroll-mt-24">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-20">
+        <div class="max-w-2xl mb-12">
+            <p class="eyebrow mb-4">Everything in one place</p>
+            <h2 class="section-title" data-split>From detection to emergency response.</h2>
+            <p class="mt-5 text-lg" style="color:var(--text-secondary)" data-reveal>Twenty features working together so a leak is caught, understood and handled.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 tilt-scene" data-feature-grid>
+            <div data-feature>
+            <div class="card feature-card tilt" data-tilt="6">
+                <div class="orb"></div>
+                <div class="feature-icon mb-5 depth-1">🧠</div>
+                <h3 class="text-2xl font-bold mb-3">AI detection &amp; prediction</h3>
+                <ul class="feature-list">
+                    <li>Real-time gas leakage detection</li>
+                    <li>AI-based gas leakage prediction</li>
+                    <li>Leakage / no-leakage classification</li>
+                    <li>Risk score generation (0-100)</li>
+                    <li>Leakage severity classification</li>
+                </ul>
+            </div>
+            </div>
+            <div data-feature>
+            <div class="card feature-card tilt" data-tilt="6" style="--orb:rgba(167,139,250,.4)">
+                <div class="orb"></div>
+                <div class="feature-icon mb-5 depth-1">📈</div>
+                <h3 class="text-2xl font-bold mb-3">Monitoring &amp; analytics</h3>
+                <ul class="feature-list">
+                    <li>Gas concentration monitoring</li>
+                    <li>Multi-sensor monitoring (MQ2-MQ135)</li>
+                    <li>Real-time monitoring dashboard</li>
+                    <li>Historical sensor data analysis</li>
+                    <li>Gas concentration trend analysis</li>
+                </ul>
+            </div>
+            </div>
+            <div data-feature>
+            <div class="card feature-card tilt" data-tilt="6" style="--orb:rgba(56,189,248,.4)">
+                <div class="orb"></div>
+                <div class="feature-icon mb-5 depth-1">🛡️</div>
+                <h3 class="text-2xl font-bold mb-3">Risk &amp; control</h3>
+                <ul class="feature-list">
+                    <li>AI-based risk assessment</li>
+                    <li>Emergency shutdown recommendation</li>
+                    <li>Multi-zone gas monitoring</li>
+                    <li>Equipment health monitoring</li>
+                    <li>Cloud-based monitoring for real devices</li>
+                </ul>
+            </div>
+            </div>
+            <div data-feature>
+            <div class="card feature-card tilt" data-tilt="6" style="--orb:rgba(255,59,92,.4)">
+                <div class="orb"></div>
+                <div class="feature-icon mb-5 depth-1">🚨</div>
+                <h3 class="text-2xl font-bold mb-3">Emergency response</h3>
+                <ul class="feature-list">
+                    <li>Instant emergency alerts with siren</li>
+                    <li>One-tap SOS alert</li>
+                    <li>GPS location sharing</li>
+                    <li>Nearby emergency services finder</li>
+                    <li>AI safety assistant / chatbot</li>
+                </ul>
+            </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     HOW IT WORKS
+========================================================= -->
+<section id="how" class="max-w-7xl mx-auto px-4 md:px-6 py-20 scroll-mt-24" data-steps>
+    <div class="max-w-2xl mb-14">
+        <p class="eyebrow mb-4">How it works</p>
+        <h2 class="section-title" data-split>Sense. Predict. Act.</h2>
+    </div>
+    <div class="relative">
+        <div class="steps-line hidden md:block" aria-hidden="true"><div class="steps-line-fill" data-steps-fill></div></div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div data-step>
+                <div class="step-num mb-6">1</div>
+                <div class="card p-6">
+                    <h3 class="font-bold text-xl">Sense</h3>
+                    <p class="text-sm mt-3" style="color:var(--text-secondary)">
+                        Seven gas sensors measure combustible gas, alcohol, methane, LPG, carbon monoxide, hydrogen and air
+                        quality in every zone and report every 2 seconds.
+                    </p>
+                </div>
+            </div>
+            <div data-step>
+                <div class="step-num mb-6">2</div>
+                <div class="card p-6">
+                    <h3 class="font-bold text-xl">Predict</h3>
+                    <p class="text-sm mt-3" style="color:var(--text-secondary)">
+                        GasGuard AI classifies each reading, scores the risk from 0 to 100, explains which sensors drive it
+                        and projects when the zone will reach a dangerous level.
+                    </p>
+                </div>
+            </div>
+            <div data-step>
+                <div class="step-num mb-6">3</div>
+                <div class="card p-6">
+                    <h3 class="font-bold text-xl">Act</h3>
+                    <p class="text-sm mt-3" style="color:var(--text-secondary)">
+                        Alarms fire instantly. One tap closes the gas valve; another sends an SOS with your GPS location
+                        and shows the nearest fire station, hospital and police.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     SECURITY
+========================================================= -->
+<section id="security" class="scroll-mt-24">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-20 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div>
+            <p class="eyebrow mb-4">Secure by design</p>
+            <h2 class="section-title" data-split>Every page and control is behind a login.</h2>
+            <p class="mt-5 text-lg" style="color:var(--text-secondary)" data-reveal>
+                Sensor data, predictions, valves and SOS are only available to signed-in users, and every emergency
+                action is recorded with the name of the person who took it.
+            </p>
+        </div>
+        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-reveal-stagger>
+            <li class="card p-5"><p class="font-semibold">🔐 Hashed passwords</p><p class="text-sm mt-1" style="color:var(--text-secondary)">Stored as secure one-way hashes, never as text.</p></li>
+            <li class="card p-5"><p class="font-semibold">🍪 Protected sessions</p><p class="text-sm mt-1" style="color:var(--text-secondary)">Signed cookies scripts can't read, with automatic expiry.</p></li>
+            <li class="card p-5"><p class="font-semibold">🛑 Brute-force lockout</p><p class="text-sm mt-1" style="color:var(--text-secondary)">Repeated failed logins are blocked temporarily.</p></li>
+            <li class="card p-5"><p class="font-semibold">🧾 Request protection</p><p class="text-sm mt-1" style="color:var(--text-secondary)">Every change needs a per-session security token.</p></li>
+            <li class="card p-5"><p class="font-semibold">📡 Device keys</p><p class="text-sm mt-1" style="color:var(--text-secondary)">Sensor nodes must present a secret key.</p></li>
+            <li class="card p-5"><p class="font-semibold">🧱 Hardened browser</p><p class="text-sm mt-1" style="color:var(--text-secondary)">Strict content policy and anti-framing headers.</p></li>
+        </ul>
+    </div>
+</section>
+
+<!-- =========================================================
+     CTA
+========================================================= -->
+<section class="max-w-7xl mx-auto px-4 md:px-6 py-20">
+    <div class="card p-10 md:p-16 text-center overflow-hidden" data-reveal>
+        <div class="absolute inset-0 pointer-events-none" aria-hidden="true"
+             style="background:radial-gradient(600px 300px at 50% 0%,rgba(34,211,238,.18),transparent 70%),radial-gradient(500px 300px at 50% 100%,rgba(167,139,250,.14),transparent 70%)"></div>
+        <h2 class="relative section-title" data-split>Start protecting your space today.</h2>
+        <p class="relative mt-4 text-lg max-w-xl mx-auto" style="color:var(--text-secondary)">Create an account and run your first gas leakage prediction in under a minute.</p>
+        <div class="relative flex flex-wrap justify-center gap-3 mt-9">
+            {% if current_user %}
+            <a href="{{ url_for('dashboard') }}#predict" class="btn btn-primary text-base px-7 py-3.5" data-magnetic>🔍 Predict gas leakage</a>
+            {% else %}
+            {% if allow_registration %}<a href="{{ url_for('register') }}" class="btn btn-primary text-base px-7 py-3.5" data-magnetic>Create free account →</a>{% endif %}
+            <a href="{{ url_for('login') }}" class="btn btn-ghost text-base px-7 py-3.5" data-magnetic="0.2">Log in</a>
+            {% endif %}
+        </div>
+        <p class="relative text-xs mt-9" style="color:var(--text-muted)">
+            Smell gas right now? Leave the area, don't touch switches, and call the emergency services.
+        </p>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/hero3d.js') }}"></script>
+<script src="{{ url_for('static', filename='js/landing-fx.js') }}"></script>
+{% endblock %}

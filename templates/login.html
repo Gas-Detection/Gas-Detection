@@ -1,0 +1,54 @@
+{% extends "public_base.html" %}
+
+{% block title %}Log in | GasGuard AI{% endblock %}
+
+{% block content %}
+<section class="relative">
+    <div class="auth-layout">
+        <div class="auth-column">
+        <div class="auth-card">
+            <h1 class="font-display text-3xl font-bold">Welcome back</h1>
+            <p class="text-slate-400 text-sm mt-1">Log in to monitor your zones and predict gas leakage.</p>
+
+            <form method="post" action="{{ url_for('login', next=request.args.get('next')) }}" class="mt-6 space-y-4" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div>
+                    <label for="email" class="field-label">Email</label>
+                    <input id="email" name="email" type="email" class="input" value="{{ email }}"
+                           autocomplete="username" required maxlength="254" autofocus>
+                </div>
+                <div>
+                    <label for="password" class="field-label">Password</label>
+                    <div class="password-wrap">
+                        <input id="password" name="password" type="password" class="input pr-16"
+                               autocomplete="current-password" required maxlength="128">
+                        <button type="button" class="password-toggle" data-toggle="password">Show</button>
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 text-sm text-slate-400">
+                    <input type="checkbox" name="remember" class="accent-sky-500">
+                    Keep me logged in for {{ remember_days }} days
+                </label>
+                <button type="submit" class="btn btn-primary w-full py-3" data-magnetic="0.12">Log in</button>
+            </form>
+
+            {% if allow_registration %}
+            <p class="auth-foot text-sm text-slate-400 mt-6 text-center">
+                New to GasGuard? <a href="{{ url_for('register') }}" class="text-sky-400 hover:underline">Create an account</a>
+            </p>
+            {% endif %}
+        </div>
+        <p class="text-xs text-slate-600 text-center mt-6">
+            Emergency right now? Leave the area and call the emergency services - don't wait to log in.
+        </p>
+        </div>
+
+        {% include "partials/auth_showcase.html" %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/hero3d.js') }}"></script>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

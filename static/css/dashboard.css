@@ -1,0 +1,555 @@
+/* =============================================================
+   GasGuard AI - Neon Glass design system
+   Shared by the public pages and the dashboard.
+   ============================================================= */
+
+:root {
+    color-scheme: dark;
+
+    /* Surfaces */
+    --bg: #030712;
+    --bg-deep: #01030a;
+    --glass: rgba(12, 20, 40, 0.55);
+    --glass-strong: rgba(10, 17, 34, 0.78);
+    --glass-sunken: rgba(2, 6, 18, 0.55);
+    --glass-border: rgba(148, 197, 255, 0.12);
+    --glass-border-hover: rgba(34, 211, 238, 0.45);
+    --glass-highlight: rgba(255, 255, 255, 0.07);
+    --blur: 18px;
+
+    /* Neon accents */
+    --neon: #22d3ee;          /* cyan - primary */
+    --neon-2: #a78bfa;        /* violet - secondary */
+    --neon-3: #38bdf8;        /* sky */
+    --neon-danger: #ff3b5c;
+    --glow: 0 0 24px rgba(34, 211, 238, 0.35), 0 0 60px rgba(34, 211, 238, 0.12);
+    --glow-danger: 0 0 24px rgba(255, 59, 92, 0.45), 0 0 70px rgba(255, 59, 92, 0.18);
+
+    /* Text */
+    --text: #e6f1ff;
+    --text-secondary: #9fb3cf;
+    --text-muted: #6b7f9e;
+
+    /* Chart chrome */
+    --grid: rgba(148, 163, 184, 0.12);
+    --axis: #334155;
+    --border: rgba(148, 197, 255, 0.1);
+    --surface: var(--glass);
+    --surface-sunken: var(--glass-sunken);
+
+    /* Status palette - reserved for severity / health, always paired with a label */
+    --status-good: #0ca30c;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical: #d03b3b;
+
+    /* Categorical series (dark steps), in sensor order */
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #008300;
+    --series-7: #9085e9;
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* The page colour lives on <html>; <body> stays transparent so the fixed
+   aurora and 3D layers (z-index -1) are not painted over */
+html { background: var(--bg); }
+
+/* 3D entrance animations project outside their boxes; never let that
+   create a sideways scroll (clip, unlike hidden, keeps sticky headers working) */
+html, body { overflow-x: clip; }
+
+body {
+    background: transparent !important;
+    color: var(--text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+
+/* Aurora backdrop: slow-moving neon light behind the glass */
+.aurora {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(34, 211, 238, 0.12), transparent 60%),
+        radial-gradient(900px 600px at 100% 0%, rgba(167, 139, 250, 0.1), transparent 60%),
+        radial-gradient(900px 700px at 50% 120%, rgba(56, 189, 248, 0.08), transparent 60%),
+        var(--bg);
+}
+.aurora::before,
+.aurora::after {
+    content: "";
+    position: absolute;
+    width: 55vmax;
+    height: 55vmax;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.35;
+    animation: aurora-drift 28s ease-in-out infinite alternate;
+}
+.aurora::before { background: radial-gradient(circle, rgba(34, 211, 238, 0.35), transparent 65%); top: -20vmax; left: -15vmax; }
+.aurora::after { background: radial-gradient(circle, rgba(139, 92, 246, 0.3), transparent 65%); bottom: -25vmax; right: -15vmax; animation-delay: -14s; }
+.aurora-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(148, 197, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 197, 255, 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at 50% 0%, black 20%, transparent 70%);
+}
+body.danger-mode .aurora::before { background: radial-gradient(circle, rgba(255, 59, 92, 0.35), transparent 65%); }
+
+@keyframes aurora-drift {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to { transform: translate3d(8vmax, 6vmax, 0) scale(1.15); }
+}
+
+/* ---------------------------------------------------------------
+   Glass surfaces
+--------------------------------------------------------------- */
+
+.card,
+.glass {
+    position: relative;
+    background:
+        linear-gradient(180deg, var(--glass-highlight), transparent 40%),
+        var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 1.25rem;
+    backdrop-filter: blur(var(--blur)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 24px 60px -30px rgba(0, 0, 0, 0.8);
+    transition: border-color 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}
+
+/* Cursor spotlight: fx.js sets --mx/--my on hover */
+.card::after,
+.glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s var(--ease-out);
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(34, 211, 238, 0.09), transparent 45%);
+}
+.card:hover::after,
+.glass:hover::after { opacity: 1; }
+.card:hover { border-color: rgba(148, 197, 255, 0.2); }
+
+.mini-card {
+    background: var(--glass-sunken);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    padding: 0.75rem 1rem;
+}
+
+.kpi-label {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+}
+.kpi-value {
+    font-family: var(--font-display);
+    font-size: 1.9rem;
+    font-weight: 700;
+    margin-top: 0.35rem;
+    line-height: 1.15;
+}
+.kpi-sub { color: var(--text-muted); font-size: 0.75rem; margin-top: 0.15rem; }
+
+.neon-text {
+    background: linear-gradient(90deg, #67e8f9, #38bdf8 40%, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.25));
+}
+
+/* ---------------------------------------------------------------
+   Buttons
+--------------------------------------------------------------- */
+
+.btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 1.1rem;
+    border-radius: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.25s var(--ease-out), opacity 0.2s, transform 0.25s var(--ease-spring);
+    will-change: transform;
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:focus-visible, .tab-btn:focus-visible, .zone-pick:focus-visible, .range-btn:focus-visible, .chip:focus-visible {
+    outline: 2px solid var(--neon);
+    outline-offset: 2px;
+}
+
+.btn-primary {
+    color: #01131a;
+    background: linear-gradient(135deg, #67e8f9, #22d3ee 45%, #38bdf8);
+    box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.4), 0 8px 30px -8px rgba(34, 211, 238, 0.65);
+}
+.btn-primary:hover { box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.7), var(--glow); }
+
+.btn-danger {
+    color: white;
+    background: linear-gradient(135deg, #ff5a75, #e11d48);
+    box-shadow: 0 0 0 1px rgba(255, 90, 117, 0.5), 0 8px 30px -8px rgba(255, 59, 92, 0.7);
+}
+.btn-danger:hover { box-shadow: 0 0 0 1px rgba(255, 90, 117, 0.8), var(--glow-danger); }
+
+.btn-ghost {
+    color: #d7e6fb;
+    background: rgba(148, 197, 255, 0.04);
+    border: 1px solid rgba(148, 197, 255, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+.btn-ghost:hover { background: rgba(34, 211, 238, 0.08); border-color: rgba(34, 211, 238, 0.45); box-shadow: 0 0 20px -6px rgba(34, 211, 238, 0.5); }
+
+/* ---------------------------------------------------------------
+   Navigation: tabs with a sliding neon glider
+--------------------------------------------------------------- */
+
+.tab-bar { position: relative; }
+.tab-glider {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    width: 0;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #67e8f9, #a78bfa);
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+    pointer-events: none;
+}
+.tab-btn {
+    position: relative;
+    padding: 0.8rem 0.95rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    transition: color 0.2s;
+}
+.tab-btn:hover { color: white; }
+.tab-btn.active { color: #a5f3fc; text-shadow: 0 0 14px rgba(34, 211, 238, 0.55); }
+/* Without JS the active tab still gets an underline */
+.tab-bar:not(.has-glider) .tab-btn.active { box-shadow: inset 0 -2px 0 var(--neon); }
+
+.zone-pick, .range-btn, .chip {
+    padding: 0.42rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 197, 255, 0.16);
+    background: rgba(148, 197, 255, 0.04);
+    color: #cfe0f7;
+    font-size: 0.85rem;
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.25s, color 0.2s;
+}
+.zone-pick:hover, .range-btn:hover, .chip:hover { border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.07); }
+.zone-pick.active, .range-btn.active {
+    color: #01131a;
+    font-weight: 600;
+    border-color: transparent;
+    background: linear-gradient(135deg, #67e8f9, #22d3ee);
+    box-shadow: 0 0 18px -2px rgba(34, 211, 238, 0.6);
+}
+
+/* ---------------------------------------------------------------
+   Inputs
+--------------------------------------------------------------- */
+
+.input, .sensor-input {
+    width: 100%;
+    background: rgba(2, 6, 18, 0.6);
+    border: 1px solid rgba(148, 197, 255, 0.14);
+    border-radius: 0.85rem;
+    padding: 0.65rem 0.95rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.25s var(--ease-out), background 0.2s;
+}
+.sensor-input { padding: 14px 16px; font-variant-numeric: tabular-nums; }
+.input:hover, .sensor-input:hover { border-color: rgba(148, 197, 255, 0.28); }
+.input:focus, .sensor-input:focus {
+    border-color: rgba(34, 211, 238, 0.8);
+    background: rgba(2, 10, 24, 0.8);
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.12), 0 0 24px -6px rgba(34, 211, 238, 0.6);
+}
+.input::placeholder, .sensor-input::placeholder { color: #4b5d7a; }
+select.input option { background: #0b1224; }
+
+/* ---------------------------------------------------------------
+   Severity pill: coloured dot + text label, never colour alone
+--------------------------------------------------------------- */
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    background: rgba(148, 197, 255, 0.08);
+    border: 1px solid rgba(148, 197, 255, 0.12);
+    color: #e2e8f0;
+}
+.pill::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--pill-color, #64748b);
+    box-shadow: 0 0 8px var(--pill-color, transparent);
+}
+.sev-SAFE, .sev-LOW, .sev-HEALTHY { --pill-color: var(--status-good); }
+.sev-MODERATE, .sev-WARNING { --pill-color: var(--status-warning); }
+.sev-HIGH { --pill-color: var(--status-serious); }
+.sev-CRITICAL, .sev-FAULT { --pill-color: var(--status-critical); }
+.sev-OFFLINE, .sev-UNKNOWN { --pill-color: #64748b; }
+.pill.sev-HIGH, .pill.sev-CRITICAL { background: rgba(255, 59, 92, 0.14); border-color: rgba(255, 59, 92, 0.4); }
+.pill.sev-MODERATE, .pill.sev-WARNING { background: rgba(250, 178, 25, 0.12); border-color: rgba(250, 178, 25, 0.35); }
+.pill.sev-CRITICAL::before { animation: pulse-dot 1.2s ease-in-out infinite; }
+
+@keyframes pulse-dot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.5); opacity: 0.6; }
+}
+
+/* ---------------------------------------------------------------
+   3D tilt cards (fx.js sets --rx/--ry)
+--------------------------------------------------------------- */
+
+.tilt-scene { perspective: 1100px; }
+.tilt {
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+    transition: transform 0.5s var(--ease-out), border-color 0.3s, box-shadow 0.3s;
+    will-change: transform;
+}
+.tilt.is-tilting { transition: transform 0.08s linear, border-color 0.3s, box-shadow 0.3s; }
+.tilt .depth-1 { transform: translateZ(18px); }
+.tilt .depth-2 { transform: translateZ(36px); }
+
+/* Zone cards */
+.zone-card { cursor: pointer; }
+.zone-card:hover { border-color: var(--glass-border-hover); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -30px rgba(0, 0, 0, 0.9), 0 0 30px -12px rgba(34, 211, 238, 0.5); }
+.zone-card.danger {
+    border-color: rgba(255, 59, 92, 0.75);
+    box-shadow: 0 0 0 1px rgba(255, 59, 92, 0.6), var(--glow-danger);
+    animation: danger-breathe 1.6s ease-in-out infinite;
+}
+@keyframes danger-breathe {
+    0%, 100% { box-shadow: 0 0 0 1px rgba(255, 59, 92, 0.6), 0 0 18px rgba(255, 59, 92, 0.3); }
+    50% { box-shadow: 0 0 0 1px rgba(255, 59, 92, 0.9), 0 0 42px rgba(255, 59, 92, 0.55); }
+}
+
+/* ---------------------------------------------------------------
+   Data display
+--------------------------------------------------------------- */
+
+.level-track {
+    position: relative;
+    height: 0.5rem;
+    background: rgba(148, 197, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+}
+.level-normal { position: absolute; top: 0; bottom: 0; background: rgba(148, 197, 255, 0.14); }
+.level-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 999px;
+    transition: width 0.7s var(--ease-out);
+}
+.level-baseline { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #e2e8f0; }
+
+.chart-box { position: relative; height: 240px; }
+.chart-box.tall { height: 320px; }
+
+.data-table { width: 100%; font-size: 0.85rem; border-collapse: collapse; }
+.data-table th {
+    text-align: left;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--border);
+}
+.data-table td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tbody tr { transition: background 0.2s; }
+.data-table tbody tr:hover { background: rgba(34, 211, 238, 0.04); }
+
+.swatch { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 2px; margin-right: 0.4rem; }
+
+/* Risk gauge value arc animates between readings */
+.gauge-value { transition: stroke-dashoffset 0.9s var(--ease-out), stroke 0.4s; }
+
+/* ---------------------------------------------------------------
+   SOS
+--------------------------------------------------------------- */
+
+.sos-big {
+    position: relative;
+    width: 10rem;
+    height: 10rem;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #ff8a9d, #e11d48 55%, #9f1239);
+    color: white;
+    font-family: var(--font-display);
+    font-size: 2.6rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    box-shadow: 0 0 0 10px rgba(255, 59, 92, 0.14), 0 0 0 22px rgba(255, 59, 92, 0.06), var(--glow-danger);
+    transition: transform 0.25s var(--ease-spring);
+}
+.sos-big::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: inherit;
+    border: 2px solid rgba(255, 59, 92, 0.6);
+    animation: sos-ring 2.2s var(--ease-out) infinite;
+}
+.sos-big:hover { transform: scale(1.04); }
+.sos-big:active { transform: scale(0.95); }
+@keyframes sos-ring {
+    from { transform: scale(1); opacity: 0.9; }
+    to { transform: scale(1.35); opacity: 0; }
+}
+.sos-float {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 45;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #ff8a9d, #e11d48 60%);
+    color: white;
+    font-family: var(--font-display);
+    font-weight: 800;
+    box-shadow: var(--glow-danger);
+    transition: transform 0.25s var(--ease-spring);
+}
+.sos-float:hover { transform: scale(1.08); }
+
+.call-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.75rem 0.25rem;
+    border-radius: 0.9rem;
+    background: var(--glass-sunken);
+    border: 1px solid var(--border);
+    font-weight: 700;
+    transition: border-color 0.2s, box-shadow 0.25s;
+}
+.call-btn:hover { border-color: rgba(255, 59, 92, 0.7); box-shadow: 0 0 22px -6px rgba(255, 59, 92, 0.7); }
+.call-btn small { color: var(--text-muted); font-weight: 500; font-size: 0.7rem; }
+
+/* ---------------------------------------------------------------
+   Chat
+--------------------------------------------------------------- */
+
+.chat-msg { max-width: 85%; padding: 0.8rem 1.05rem; border-radius: 1.1rem; white-space: pre-wrap; line-height: 1.55; font-size: 0.9rem; }
+.chat-user {
+    margin-left: auto;
+    color: #01131a;
+    background: linear-gradient(135deg, #67e8f9, #38bdf8);
+    border-bottom-right-radius: 0.3rem;
+    box-shadow: 0 8px 24px -10px rgba(34, 211, 238, 0.7);
+}
+.chat-bot { background: rgba(148, 197, 255, 0.07); border: 1px solid var(--border); border-bottom-left-radius: 0.3rem; }
+
+.code-inline { background: rgba(148, 197, 255, 0.1); padding: 0.1rem 0.4rem; border-radius: 0.3rem; font-size: 0.8rem; }
+.code-block {
+    background: var(--glass-sunken);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    padding: 1rem;
+    font-size: 0.8rem;
+    overflow-x: auto;
+    color: #cbd5e1;
+}
+
+.toast {
+    background: var(--glass-strong);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-left: 3px solid var(--pill-color, var(--neon));
+    border-radius: 0.9rem;
+    padding: 0.8rem 1rem;
+    font-size: 0.85rem;
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.7), -6px 0 22px -12px var(--pill-color, var(--neon));
+}
+
+@keyframes alert-flash {
+    0%, 100% { background-color: #e11d48; }
+    50% { background-color: #881337; }
+}
+.alert-flash { animation: alert-flash 1.2s infinite; }
+
+/* Header glass */
+.glass-nav {
+    background: rgba(3, 7, 18, 0.65) !important;
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border-bottom: 1px solid rgba(148, 197, 255, 0.1) !important;
+}
+
+/* Page-transition helper: panels start hidden until fx reveals them */
+.reveal { will-change: transform, opacity; }
+
+/* Leaflet: keep its high z-index panes inside the map box */
+#map { position: relative; z-index: 0; isolation: isolate; }
+.leaflet-container { background: #0b1224; }
+
+/* Custom scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgba(148, 197, 255, 0.25) transparent; }
+::selection { background: rgba(34, 211, 238, 0.35); color: white; }
+
+/* Lower-power fallbacks */
+@media (prefers-reduced-transparency: reduce) {
+    .card, .glass, .toast, .btn-ghost, .glass-nav { backdrop-filter: none; -webkit-backdrop-filter: none; background: #0b1224; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alert-flash, .aurora::before, .aurora::after, .zone-card.danger,
+    .pill.sev-CRITICAL::before, .sos-big::before { animation: none; }
+    .tilt { transform: none !important; }
+    .level-fill, .gauge-value { transition: none; }
+}

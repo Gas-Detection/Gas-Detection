@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | GasGuard AI</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ["Inter", "ui-sans-serif", "system-ui"] },
+                    boxShadow: { glow: "0 0 40px rgba(14,165,233,0.12)" }
+                }
+            }
+        }
+    </script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+    <meta name="theme-color" content="#030712">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body class="text-white min-h-screen">
+
+<div class="aurora" aria-hidden="true"><div class="aurora-grid"></div></div>
+
+<!-- =========================================================
+     NAVBAR
+========================================================= -->
+<nav class="glass-nav sticky top-0 z-40">
+    <!-- =========================================================
+         EMERGENCY ALERT BANNER
+    ========================================================= -->
+    <div id="alertBanner" class="hidden bg-red-600 shadow-2xl alert-flash" role="alert">
+        <div class="max-w-7xl mx-auto px-4 md:px-6 py-2 sm:py-3 flex flex-wrap items-center gap-2 sm:gap-3">
+            <span class="text-2xl hidden sm:inline" aria-hidden="true">🚨</span>
+            <div class="flex-1 min-w-[12rem]">
+                <p class="font-bold"><span id="alertBannerTitle"></span> <span id="alertBannerSim" class="hidden ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-white/20 align-middle">SIMULATION</span></p>
+                <p id="alertBannerMessage" class="text-sm text-red-100 hidden sm:block"></p>
+            </div>
+            <button id="alertSoundHint" class="hidden btn bg-yellow-300 text-slate-950 hover:bg-yellow-200 text-sm" onclick="unlockAudio()">🔊 Play alarm</button>
+            <button class="btn bg-white text-red-700 hover:bg-red-50 text-sm" onclick="openBannerZone()">View</button>
+            <button class="btn border border-white/60 hover:bg-red-700 text-sm" onclick="acknowledgeBanner()">Acknowledge</button>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-2 sm:py-3 flex items-center justify-between gap-3">
+        <a href="{{ url_for('home') }}" class="flex items-center gap-3 min-w-0" title="Home">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center">
+                <span class="text-xl">⚡</span>
+            </div>
+            <div>
+                <h1 class="font-display font-bold text-lg leading-tight">GasGuard <span class="neon-text">AI</span></h1>
+                <p class="text-xs text-slate-500 hidden sm:block">Intelligent Gas Monitoring</p>
+            </div>
+        </a>
+
+        <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 mr-1 sm:mr-2">
+                <span id="connectionDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span id="connectionText" class="text-sm text-slate-400 hidden sm:inline">Connecting…</span>
+            </div>
+            <button id="stopAlarmBtn" class="hidden btn btn-danger text-sm alert-flash" onclick="stopSiren()" aria-label="Stop alarm">🔕<span class="hidden sm:inline"> Stop alarm</span></button>
+            <button id="soundBtn" class="btn btn-ghost text-sm" onclick="toggleSound()" title="Alarm sound" aria-label="Alarm sound"><span id="soundIcon">🔊</span><span id="soundLabel" class="hidden sm:inline">Alarm on</span></button>
+            <button id="notifyBtn" class="btn btn-ghost text-sm" onclick="enableNotifications()" title="Browser notifications" aria-label="Browser notifications">🔔<span class="hidden sm:inline"> Notifications</span></button>
+            <details class="relative">
+                <summary class="btn btn-ghost text-sm list-none cursor-pointer" aria-label="Account menu">
+                    <span class="w-6 h-6 rounded-full bg-sky-500 text-slate-950 text-xs font-bold flex items-center justify-center">{{ current_user.name[:1]|upper }}</span>
+                    <span class="hidden md:inline max-w-[8rem] truncate">{{ current_user.name }}</span>
+                </summary>
+                <div class="absolute right-0 mt-2 w-64 card p-4 shadow-2xl z-50">
+                    <p class="font-semibold truncate">{{ current_user.name }}</p>
+                    <p class="text-xs text-slate-500 truncate">{{ current_user.email }}</p>
+                    <p class="text-xs mt-2"><span class="pill">{{ current_user.role|upper }}</span></p>
+                    <a href="{{ url_for('home') }}" class="btn btn-ghost w-full mt-4 text-sm">🏠 Home page</a>
+                    <form method="post" action="{{ url_for('logout') }}" class="mt-2" id="logoutForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger w-full text-sm">Log out</button>
+                    </form>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 md:px-6 overflow-x-auto">
+        <div class="tab-bar flex gap-1 text-sm" role="tablist">
+            <span class="tab-glider" aria-hidden="true"></span>
+            <button class="tab-btn active" data-tab="predict">🔍 Predict Leakage</button>
+            <button class="tab-btn" data-tab="overview">Live Monitoring</button>
+            <button class="tab-btn" data-tab="zone">Zone Monitor</button>
+            <button class="tab-btn" data-tab="history">History &amp; Trends</button>
+            <button class="tab-btn" data-tab="equipment">Equipment</button>
+            <button class="tab-btn" data-tab="emergency">Emergency</button>
+            <button class="tab-btn" data-tab="assistant">AI Assistant</button>
+            <button class="tab-btn" data-tab="cloud">Cloud &amp; Devices</button>
+        </div>
+    </div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-4 md:px-6 py-8">
+
+<!-- =========================================================
+     OVERVIEW
+========================================================= -->
+<section id="tab-overview" class="tab-panel">
+    <div class="mb-8 max-w-3xl">
+        <p class="text-sky-400 text-sm font-semibold uppercase tracking-widest mb-3">Real-Time Monitoring Dashboard</p>
+        <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-3">
+            Automated Gas <span class="neon-text">Leakage Detection</span>
+        </h2>
+        <p class="text-slate-400">
+            {{ zones|length }} zones, {{ zones|length * features|length }} MQ sensors, analysed live by
+            GasGuard's AI, which scores leakage risk from 0 to 100. Zones without a connected device show a
+            <strong class="text-slate-300">simulated feed</strong> of normal readings; use
+            <em>Simulate gas leak</em> on the Zone Monitor tab to test the alarms.
+        </p>
+    </div>
+
+    <!-- KPI tiles -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+        <div class="card p-5">
+            <p class="kpi-label">Overall status</p>
+            <p id="kpiStatus" class="kpi-value">--</p>
+            <p id="kpiStatusSub" class="kpi-sub">&nbsp;</p>
+        </div>
+        <div class="card p-5">
+            <p class="kpi-label">Highest risk</p>
+            <p id="kpiRisk" class="kpi-value">--</p>
+            <p id="kpiRiskSub" class="kpi-sub">&nbsp;</p>
+        </div>
+        <div class="card p-5">
+            <p class="kpi-label">Active alerts</p>
+            <p id="kpiAlerts" class="kpi-value">--</p>
+            <p class="kpi-sub">unacknowledged</p>
+        </div>
+        <div class="card p-5">
+            <p class="kpi-label">Sensors healthy</p>
+            <p id="kpiSensors" class="kpi-value">--</p>
+            <p id="kpiZonesOnline" class="kpi-sub">&nbsp;</p>
+        </div>
+        <div class="card p-5 col-span-2 lg:col-span-1">
+            <p class="kpi-label">Gas valves closed</p>
+            <p id="kpiValves" class="kpi-value">--</p>
+            <p class="kpi-sub">emergency shutdowns</p>
+        </div>
+    </div>
+
+    <!-- Zone cards -->
+    <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold">Multi-Zone Monitoring</h3>
+        <p class="text-xs text-slate-500">Click a zone for details</p>
+    </div>
+    <div id="zoneCards" class="tilt-scene grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-8"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card p-6 lg:col-span-2">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-lg">Active Alerts</h3>
+                <button class="btn btn-ghost text-xs" onclick="acknowledgeAll()">Acknowledge all</button>
+            </div>
+            <div id="alertList" data-lenis-prevent class="space-y-2 max-h-96 overflow-y-auto"></div>
+        </div>
+        <div class="card p-6">
+            <h3 class="font-bold text-lg mb-4">Activity Log</h3>
+            <div id="actionLog" data-lenis-prevent class="space-y-2 text-sm max-h-96 overflow-y-auto"></div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     ZONE MONITOR
+========================================================= -->
+<section id="tab-zone" class="tab-panel hidden">
+    <div class="flex flex-wrap items-center gap-2 mb-6" id="zonePicker">
+        {% for z in zones %}
+        <button class="zone-pick" data-zone="{{ z.id }}">{{ z.name }}</button>
+        {% endfor %}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <!-- Risk gauge -->
+        <div class="card p-6">
+            <div class="flex items-start justify-between">
+                <div>
+                    <p class="kpi-label">Risk score</p>
+                    <h3 id="zdName" class="text-xl font-bold mt-1">--</h3>
+                    <p id="zdDesc" class="text-sm text-slate-500"></p>
+                </div>
+                <span id="zdSeverity" class="pill">--</span>
+            </div>
+            <div class="mt-4 flex justify-center">
+                <svg id="riskGauge" viewBox="0 0 200 120" class="w-full max-w-[260px]" role="img" aria-label="Risk score gauge"></svg>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mt-2 text-center">
+                <div><p class="kpi-sub">Leak prob.</p><p id="zdLeakProb" class="font-semibold">--</p></div>
+                <div><p class="kpi-sub">Confidence</p><p id="zdConfidence" class="font-semibold">--</p></div>
+                <div><p class="kpi-sub">Updated</p><p id="zdUpdated" class="font-semibold text-sm">--</p></div>
+            </div>
+        </div>
+
+        <!-- AI assessment -->
+        <div class="card p-6 lg:col-span-2">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-lg">AI Risk Assessment</h3>
+                <span id="zdSource" class="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-400">--</span>
+            </div>
+            <p id="zdSummary" class="text-slate-300 mb-4">Waiting for data…</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                <div class="mini-card"><p class="kpi-sub">Likely gas</p><p id="zdGas" class="font-semibold">--</p></div>
+                <div class="mini-card"><p class="kpi-sub">Hazard type</p><p id="zdHazard" class="font-semibold">--</p></div>
+                <div class="mini-card"><p class="kpi-sub">Risk trend</p><p id="zdTrend" class="font-semibold">--</p></div>
+            </div>
+            <p class="kpi-sub mb-2">Sensors contributing most to the risk</p>
+            <div id="zdFactors" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- Shutdown recommendation -->
+    <div id="zdRecCard" class="card p-6 mb-6 border-l-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="flex-1 min-w-[16rem]">
+                <p class="kpi-label">Emergency Shutdown Recommendation</p>
+                <h3 id="zdRecTitle" class="text-xl font-bold mt-1">--</h3>
+                <p id="zdRecReason" class="text-slate-400 mt-1"></p>
+                <ol id="zdRecActions" class="list-decimal list-inside mt-3 space-y-1 text-sm text-slate-300"></ol>
+            </div>
+            <div class="flex flex-col gap-2 min-w-[14rem]">
+                <p class="text-sm text-slate-400">Gas valve: <span id="zdValve" class="font-semibold">--</span></p>
+                <button id="shutdownBtn" class="btn btn-danger" onclick="requestShutdown()">⛔ Emergency Shutdown</button>
+                <button id="reopenBtn" class="btn btn-ghost hidden" onclick="requestReopen()">Reopen gas valve</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- Concentration monitoring -->
+        <div class="card p-6">
+            <h3 class="font-bold text-lg">Gas Concentration Monitoring</h3>
+            <p class="text-xs text-slate-500 mb-4">Raw ADC value (0–1023). The shaded band is the normal range; the tick marks the baseline.</p>
+            <div id="zdSensors" class="space-y-3"></div>
+        </div>
+
+        <!-- Trend analysis -->
+        <div class="card p-6">
+            <h3 class="font-bold text-lg">Gas Concentration Trend Analysis</h3>
+            <p id="zdTrendWindow" class="text-xs text-slate-500 mb-4">How each gas level is changing</p>
+            <div class="overflow-x-auto">
+                <table class="data-table">
+                    <thead><tr><th>Sensor</th><th>Current</th><th>Min–Max</th><th>Change / min</th><th>Trend</th></tr></thead>
+                    <tbody id="zdTrendTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="card p-6">
+            <h3 class="font-bold text-lg">Live Risk Score</h3>
+            <p class="text-xs text-slate-500 mb-3">Last 60 readings · lines mark HIGH (60) and CRITICAL (80)</p>
+            <div class="chart-box"><canvas id="liveRiskChart" aria-label="Live risk score chart"></canvas></div>
+        </div>
+        <div class="card p-6">
+            <h3 class="font-bold text-lg">Live Multi-Sensor Readings</h3>
+            <p class="text-xs text-slate-500 mb-3">Last 60 readings from all 7 sensors</p>
+            <div class="chart-box"><canvas id="liveSensorChart" aria-label="Live sensor readings chart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="card p-6">
+        <h3 class="font-bold text-lg">Simulation Controls</h3>
+        <p class="text-sm text-slate-500 mb-4">
+            Zones without a connected device show a simulated feed of normal readings. Use these controls to demonstrate a leak or a sensor fault - alerts they cause are labelled SIMULATION.
+        </p>
+        <div class="flex flex-wrap gap-2">
+            <button class="btn btn-ghost" onclick="simulate('leak')">💨 Simulate gas leak</button>
+            <button class="btn btn-ghost" onclick="simulate('fault')">🔧 Simulate sensor fault</button>
+            <button class="btn btn-ghost" onclick="simulate('normal')">✅ Return to normal</button>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     HISTORY
+========================================================= -->
+<section id="tab-history" class="tab-panel hidden">
+    <div class="card p-4 mb-6 flex flex-wrap items-center gap-3">
+        <label for="histZone" class="text-sm text-slate-400">Zone</label>
+        <select id="histZone" class="input w-auto" onchange="loadHistory()">
+            {% for z in zones %}<option value="{{ z.id }}">{{ z.name }}</option>{% endfor %}
+        </select>
+        <div class="flex gap-1" id="histRange">
+            <button class="range-btn" data-minutes="15">15 min</button>
+            <button class="range-btn active" data-minutes="60">1 hour</button>
+            <button class="range-btn" data-minutes="360">6 hours</button>
+            <button class="range-btn" data-minutes="1440">24 hours</button>
+            <button class="range-btn" data-minutes="10080">7 days</button>
+        </div>
+        <div class="flex-1"></div>
+        <button class="btn btn-ghost text-sm" onclick="loadHistory()">↻ Refresh</button>
+        <a id="exportBtn" class="btn btn-primary text-sm" href="#">⬇ Export CSV</a>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="card p-5"><p class="kpi-label">Readings</p><p id="hCount" class="kpi-value">--</p></div>
+        <div class="card p-5"><p class="kpi-label">Average risk</p><p id="hAvg" class="kpi-value">--</p></div>
+        <div class="card p-5"><p class="kpi-label">Peak risk</p><p id="hMax" class="kpi-value">--</p></div>
+        <div class="card p-5"><p class="kpi-label">Leak episodes</p><p id="hEpisodes" class="kpi-value">--</p></div>
+    </div>
+
+    <div class="card p-6 mb-6">
+        <h3 class="font-bold text-lg">Risk Score History</h3>
+        <p class="text-xs text-slate-500 mb-3">Lines mark HIGH (60) and CRITICAL (80)</p>
+        <div class="chart-box tall"><canvas id="histRiskChart" aria-label="Risk score history chart"></canvas></div>
+    </div>
+
+    <div class="card p-6 mb-6">
+        <h3 class="font-bold text-lg">Sensor History</h3>
+        <p class="text-xs text-slate-500 mb-3">Raw ADC values · click a legend item to hide a sensor</p>
+        <div class="chart-box tall"><canvas id="histSensorChart" aria-label="Sensor history chart"></canvas></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card p-6 lg:col-span-2">
+            <h3 class="font-bold text-lg mb-4">Sensor Statistics &amp; Trends</h3>
+            <div class="overflow-x-auto">
+                <table class="data-table">
+                    <thead><tr><th>Sensor</th><th>Gas</th><th>Min</th><th>Average</th><th>Max</th><th>Trend</th></tr></thead>
+                    <tbody id="hStatsTable"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card p-6">
+            <h3 class="font-bold text-lg mb-4">Time in Each Severity</h3>
+            <div id="hSeverity" class="space-y-3"></div>
+            <h3 class="font-bold text-lg mt-8 mb-3">Leak Episodes</h3>
+            <div id="hEpisodeList" data-lenis-prevent class="space-y-2 text-sm max-h-64 overflow-y-auto"></div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     EQUIPMENT HEALTH
+========================================================= -->
+<section id="tab-equipment" class="tab-panel hidden">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold">Equipment Health Monitoring</h2>
+        <p class="text-slate-400 text-sm mt-1">
+            Every sensor is checked continuously for offline nodes, stuck readings, ADC-limit values, noisy signals and baseline drift.
+        </p>
+    </div>
+    <div id="equipmentGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+</section>
+
+<!-- =========================================================
+     EMERGENCY
+========================================================= -->
+<section id="tab-emergency" class="tab-panel hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <!-- SOS -->
+        <div class="card p-6 flex flex-col items-center text-center">
+            <p class="kpi-label mb-4">One-Tap SOS Alert</p>
+            <button id="sosBigBtn" class="sos-big" onclick="startSOS()" aria-label="Send SOS alert">SOS</button>
+            <p class="text-sm text-slate-400 mt-4">
+                Sends an emergency alert with your GPS location. You get 3 seconds to cancel.
+            </p>
+            <div class="w-full mt-4 text-left space-y-2">
+                <label for="sosZone" class="block text-xs text-slate-500">Zone (optional)</label>
+                <select id="sosZone" class="input">
+                    <option value="">Not in a monitored zone</option>
+                    {% for z in zones %}<option value="{{ z.id }}">{{ z.name }}</option>{% endfor %}
+                </select>
+                <label for="sosMessage" class="block text-xs text-slate-500">Message</label>
+                <input id="sosMessage" class="input" value="Gas leak emergency - I need help." maxlength="300">
+            </div>
+        </div>
+
+        <!-- GPS -->
+        <div class="card p-6 lg:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="font-bold text-lg">GPS Location Sharing</h3>
+                <div class="flex gap-2 flex-wrap">
+                    <button class="btn btn-ghost text-sm" onclick="locate()">📍 Locate me</button>
+                    <button class="btn btn-ghost text-sm" onclick="shareLocation()">🔗 Share location</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 text-sm">
+                <div class="mini-card"><p class="kpi-sub">Latitude</p><p id="gpsLat" class="font-semibold">--</p></div>
+                <div class="mini-card"><p class="kpi-sub">Longitude</p><p id="gpsLng" class="font-semibold">--</p></div>
+                <div class="mini-card"><p class="kpi-sub">Accuracy</p><p id="gpsAcc" class="font-semibold">--</p></div>
+                <div class="mini-card"><p class="kpi-sub">Updated</p><p id="gpsTime" class="font-semibold">--</p></div>
+            </div>
+            <p id="gpsStatus" class="text-sm text-slate-500 mb-3">Tap “Locate me” to get your position.</p>
+            <div id="map" data-lenis-prevent class="h-72 rounded-xl overflow-hidden border border-slate-800"></div>
+            <details class="mt-3 text-sm text-slate-400">
+                <summary class="cursor-pointer">GPS not available? Enter a location manually</summary>
+                <div class="flex flex-wrap gap-2 mt-2">
+                    <input id="manualLat" class="input w-36" placeholder="Latitude" type="number" step="any">
+                    <input id="manualLng" class="input w-36" placeholder="Longitude" type="number" step="any">
+                    <button class="btn btn-ghost" onclick="setManualLocation()">Use this location</button>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Nearby services -->
+        <div class="card p-6 lg:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="font-bold text-lg">Nearby Emergency Services</h3>
+                <div class="flex gap-2 items-center flex-wrap">
+                    <select id="serviceRadius" class="input w-auto text-sm">
+                        <option value="2000">2 km</option>
+                        <option value="5000" selected>5 km</option>
+                        <option value="10000">10 km</option>
+                        <option value="25000">25 km</option>
+                    </select>
+                    <button class="btn btn-primary text-sm" onclick="findServices()">🔎 Find services</button>
+                </div>
+            </div>
+            <div class="flex gap-2 mb-4 flex-wrap" id="serviceFilters">
+                <button class="range-btn active" data-type="all">All</button>
+                <button class="range-btn" data-type="fire_station">🚒 Fire</button>
+                <button class="range-btn" data-type="hospital">🏥 Hospital</button>
+                <button class="range-btn" data-type="police">🚓 Police</button>
+            </div>
+            <div id="serviceList" data-lenis-prevent class="space-y-2 max-h-96 overflow-y-auto">
+                <p class="text-sm text-slate-500">Find your location, then search for the nearest fire stations, hospitals and police stations.</p>
+            </div>
+        </div>
+
+        <!-- Emergency numbers + contacts -->
+        <div class="card p-6">
+            <h3 class="font-bold text-lg mb-3">Emergency Numbers</h3>
+            <div class="grid grid-cols-3 gap-2 mb-6">
+                <a class="call-btn" href="tel:{{ emergency_number }}"><span>🆘</span>{{ emergency_number }}<small>Emergency</small></a>
+                <a class="call-btn" href="tel:{{ fire_number }}"><span>🚒</span>{{ fire_number }}<small>Fire</small></a>
+                <a class="call-btn" href="tel:{{ ambulance_number }}"><span>🚑</span>{{ ambulance_number }}<small>Ambulance</small></a>
+            </div>
+            <h3 class="font-bold text-lg mb-3">Emergency Contacts</h3>
+            <div id="contactList" class="space-y-2 mb-4"></div>
+            <form class="space-y-2" onsubmit="addContact(event)">
+                <input id="contactName" class="input" placeholder="Name" required maxlength="80">
+                <input id="contactPhone" class="input" placeholder="Phone (with country code)" required maxlength="30" type="tel">
+                <input id="contactRelation" class="input" placeholder="Relation (optional)" maxlength="40">
+                <button class="btn btn-ghost w-full" type="submit">+ Add contact</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     MANUAL ANALYSIS (original sensor form)
+========================================================= -->
+<section id="tab-predict" class="tab-panel hidden">
+    <div class="mb-8 max-w-3xl">
+        <p class="text-sky-400 text-sm font-semibold uppercase tracking-widest mb-3">AI Gas Leakage Prediction</p>
+        <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-3">
+            Predict <span class="neon-text">gas leakage</span>
+        </h2>
+        <p class="text-slate-400">
+            Enter the readings from the 7 MQ sensors (raw values 0-1023) and GasGuard's AI will classify
+            them, score the risk and recommend what to do. Use a sample to try it out.
+        </p>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2 card p-6 md:p-8">
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h3 class="text-xl font-bold">Sensor Readings</h3>
+                    <p class="text-sm text-slate-500 mt-1">One reading from each sensor</p>
+                </div>
+                <div class="flex gap-2">
+                    <button class="btn btn-ghost text-xs" onclick="loadSample('safe')">Safe sample</button>
+                    <button class="btn btn-ghost text-xs" onclick="loadSample('leak')">Leak sample</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {% for f in features %}
+                <div class="{{ 'md:col-span-2' if loop.last else '' }}">
+                    <label for="{{ f }}" class="block text-sm text-slate-400 mb-2">
+                        {{ sensor_info[f].label }} · {{ sensor_info[f].gas }}
+                    </label>
+                    <input id="{{ f }}" type="number" step="any" min="0" max="1023"
+                           placeholder="Enter {{ sensor_info[f].label }} value" class="sensor-input">
+                </div>
+                {% endfor %}
+            </div>
+
+            <button id="predictBtn" onclick="runPrediction()"
+                    class="mt-8 w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-4 rounded-xl transition flex items-center justify-center gap-3">
+                <span id="buttonText">Predict Gas Leakage</span>
+                <span id="loader" class="hidden">⟳</span>
+            </button>
+            <button onclick="clearInputs()"
+                    class="mt-3 w-full border border-slate-700 hover:bg-slate-800 text-slate-400 py-3 rounded-xl transition">
+                Clear Readings
+            </button>
+            <p id="manualError" class="text-sm text-red-400 mt-3 hidden"></p>
+        </div>
+
+        <div class="card p-6 md:p-8">
+            <p class="text-slate-500 text-sm uppercase tracking-widest">Detection Result</p>
+            <div id="resultBox" class="mt-6">
+                <div id="resultIcon" class="w-20 h-20 rounded-2xl bg-slate-800 flex items-center justify-center text-3xl mb-5">🔍</div>
+                <h3 id="resultTitle" class="text-2xl font-bold">Awaiting Analysis</h3>
+                <p id="resultMessage" class="text-slate-500 mt-2">Enter sensor readings and run the AI analysis.</p>
+            </div>
+
+            <div class="mt-6 flex items-center justify-between">
+                <span class="text-slate-500 text-sm">Risk score</span>
+                <span class="flex items-center gap-2"><span id="manualRisk" class="text-2xl font-bold">--</span><span id="manualSeverity" class="pill hidden"></span></span>
+            </div>
+
+            <div class="mt-6">
+                <div class="flex justify-between text-sm mb-2">
+                    <span class="text-slate-500">Confidence</span>
+                    <span id="confidence" class="font-semibold">--</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="confidenceBar" class="h-full bg-sky-500 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="mt-6 space-y-3 text-sm">
+                <div class="flex justify-between"><span class="text-slate-500">No Leakage</span><span id="safeProbability">--</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Leakage</span><span id="leakProbability">--</span></div>
+            </div>
+
+            <div id="manualAssessment" class="mt-6 hidden">
+                <p class="kpi-label mb-1">AI assessment</p>
+                <p id="manualSummary" class="text-sm text-slate-300"></p>
+                <p class="kpi-label mt-4 mb-1">Recommendation</p>
+                <p id="manualRec" class="text-sm font-semibold"></p>
+            </div>
+
+            <div class="mt-6 pt-6 border-t border-slate-800">
+                <p class="text-xs text-slate-600">Last analysis</p>
+                <p id="timestamp" class="text-sm text-slate-400 mt-1">--</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     AI ASSISTANT
+========================================================= -->
+<section id="tab-assistant" class="tab-panel hidden">
+    <div class="card p-0 flex flex-col h-[70vh] min-h-[28rem]">
+        <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h3 class="font-bold text-lg">AI Safety Assistant</h3>
+                <p class="text-xs text-slate-500">Knows the live status of every zone. For emergencies, call {{ emergency_number }} first.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="chatMode" class="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-400">--</span>
+                <button class="btn btn-ghost text-xs" onclick="clearChat()">Clear chat</button>
+            </div>
+        </div>
+        <div id="chatLog" data-lenis-prevent class="flex-1 overflow-y-auto p-5 space-y-4" aria-live="polite"></div>
+        <div class="px-5 pb-2 flex flex-wrap gap-2" id="chatSuggestions">
+            <button class="chip">What is the current status?</button>
+            <button class="chip">I smell gas, what should I do?</button>
+            <button class="chip">Explain the risk score</button>
+            <button class="chip">What are the symptoms of carbon monoxide poisoning?</button>
+            <button class="chip">Gas safety tips</button>
+        </div>
+        <form class="p-5 border-t border-slate-800 flex gap-2" onsubmit="sendChat(event)">
+            <input id="chatInput" class="input flex-1" placeholder="Ask about gas safety or the current readings…" autocomplete="off" maxlength="2000">
+            <button id="chatSend" class="btn btn-primary" type="submit">Send</button>
+        </form>
+    </div>
+</section>
+
+<!-- =========================================================
+     CLOUD & DEVICES
+========================================================= -->
+<section id="tab-cloud" class="tab-panel hidden">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold">Cloud-Based Monitoring</h2>
+        <p class="text-slate-400 text-sm mt-1">
+            Sensor nodes (ESP32, Raspberry Pi) post readings to the cloud API. Any device with a browser can open this dashboard.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="card p-6">
+            <h3 class="font-bold text-lg mb-4">Data Sources</h3>
+            <table class="data-table">
+                <thead><tr><th>Zone</th><th>Source</th><th>Status</th><th>Last reading</th></tr></thead>
+                <tbody id="sourceTable"></tbody>
+            </table>
+            <p class="text-xs text-slate-500 mt-4">
+                A zone switches from the simulator to a real device automatically as soon as that device posts data.
+            </p>
+        </div>
+        <div class="card p-6">
+            <h3 class="font-bold text-lg mb-4">Service Configuration</h3>
+            <dl id="cloudConfig" class="space-y-3 text-sm"></dl>
+        </div>
+    </div>
+
+</section>
+
+</main>
+
+<footer class="border-t border-slate-800 mt-16">
+    <div class="max-w-7xl mx-auto px-6 py-6 text-center text-sm text-slate-600">
+        Automated Gas Leakage Detection • AI-powered • Emergency: {{ emergency_number }}
+    </div>
+</footer>
+
+<!-- Floating SOS -->
+<button class="sos-float" onclick="startSOS()" aria-label="Send SOS alert">SOS</button>
+
+<!-- =========================================================
+     MODAL (confirmations, SOS countdown, SOS result)
+========================================================= -->
+<div id="modal" data-lenis-prevent class="hidden fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="card p-6 max-w-md w-full">
+        <h3 id="modalTitle" class="text-xl font-bold mb-2"></h3>
+        <div id="modalBody" class="text-slate-300 text-sm"></div>
+        <div id="modalActions" class="flex flex-wrap justify-end gap-2 mt-6"></div>
+    </div>
+</div>
+
+<!-- Toasts -->
+<div id="toasts" class="fixed bottom-24 right-4 z-50 space-y-2 w-80 max-w-[calc(100vw-2rem)]"></div>
+
+<script>
+    window.GASGUARD_FLASHES = {{ get_flashed_messages(with_categories=true)|tojson }};
+    window.GASGUARD = {
+        features: {{ features|tojson }},
+        sensorInfo: {{ sensor_info|tojson }},
+        zones: {{ zones|tojson }},
+        emergencyNumber: {{ emergency_number|tojson }},
+        fireNumber: {{ fire_number|tojson }},
+        ambulanceNumber: {{ ambulance_number|tojson }}
+    };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="{{ url_for('static', filename='js/core.js') }}"></script>
+<script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+<script src="{{ url_for('static', filename='js/emergency.js') }}"></script>
+<script src="{{ url_for('static', filename='js/assistant.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/lenis.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/motion.js') }}"></script>
+<script src="{{ url_for('static', filename='js/fx.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard-fx.js') }}"></script>
+</body>
+</html>

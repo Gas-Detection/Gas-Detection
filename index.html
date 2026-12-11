@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Gas Leakage Detection</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+
+<body>
+
+    <div class="container">
+
+        <h1>Automated Gas Leakage Detection</h1>
+
+        <p>
+            Sensor Data Analysis using Random Forest
+        </p>
+
+
+        <div class="sensor-grid">
+
+            <input id="MQ2_Gas"
+                   type="number"
+                   placeholder="MQ2">
+
+            <input id="MQ3_Gas"
+                   type="number"
+                   placeholder="MQ3">
+
+            <input id="MQ5_Gas"
+                   type="number"
+                   placeholder="MQ5">
+
+            <input id="MQ6_LPG"
+                   type="number"
+                   placeholder="MQ6">
+
+            <input id="MQ7_CO"
+                   type="number"
+                   placeholder="MQ7">
+
+            <input id="MQ8_H2"
+                   type="number"
+                   placeholder="MQ8">
+
+            <input id="MQ135_AirQuality"
+                   type="number"
+                   placeholder="MQ135">
+
+        </div>
+
+
+        <button onclick="predictLeakage()">
+            Predict Leakage
+        </button>
+
+
+        <div id="result">
+
+            Enter sensor readings
+            and click Predict.
+
+        </div>
+
+    </div>
+
+
+    <script src="{{ url_for('static', filename='js/script.js') }}">
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,403 @@
+===============================================================================
+                GASGUARD AI - AUTOMATED GAS LEAKAGE DETECTION
+                     Installation and User Guide
+===============================================================================
+
+CONTENTS
+  1. What this project is
+  2. What you need before installing
+  3. Copying the project to another computer
+  4. Installing on Windows
+  5. Installing on macOS / Linux
+  6. Running the application (every time)
+  7. First use: create your account
+  8. How to use each part of the application
+  9. Optional settings (.env file)
+ 10. Connecting real gas sensors (ESP32)
+ 11. Retraining the AI model
+ 12. Stopping, resetting and backing up
+ 13. Troubleshooting
+ 14. Project folder overview
+
+
+-------------------------------------------------------------------------------
+1. WHAT THIS PROJECT IS
+-------------------------------------------------------------------------------
+
+GasGuard AI is a web application that detects gas leaks using an AI model and
+7 MQ gas sensors (MQ2, MQ3, MQ5, MQ6, MQ7, MQ8, MQ135). It runs on your own
+computer as a small web server and you use it in a web browser.
+
+Main things you can do:
+  - Predict gas leakage from 7 sensor readings (risk score 0-100)
+  - Watch 4 zones live (Kitchen, Boiler Room, LPG Storage, Laboratory)
+  - Get instant alarms, emergency shutdown advice, and one-tap SOS
+  - See history, trends, equipment health, nearby emergency services
+  - Ask the AI safety assistant questions
+
+With no hardware connected, the zones show a SIMULATED feed of normal readings
+so everything can be demonstrated immediately.
+
+
+-------------------------------------------------------------------------------
+2. WHAT YOU NEED BEFORE INSTALLING
+-------------------------------------------------------------------------------
+
+  * Python 3.11 or newer (3.11, 3.12 or 3.13 recommended)
+        The project was built and tested with Python 3.11.9.
+        Python 3.10 or older will NOT work (the AI libraries need 3.11+).
+
+  * An internet connection
+        - Needed once to install the Python packages.
+        - Needed while using the app for: page styling and fonts, charts, the
+          map, and the "nearby emergency services" search.
+          (Without internet the app still runs, but pages look unstyled.)
+
+  * A modern web browser: Chrome, Edge, Firefox or Safari (latest version).
+
+  * About 1 GB of free disk space (mostly for the Python packages).
+
+Check your Python version by opening a terminal and typing:
+
+      Windows:        py --version        (or: python --version)
+      macOS/Linux:    python3 --version
+
+If Python is missing or too old, download it from https://www.python.org/downloads/
+On Windows, TICK "Add python.exe to PATH" on the first installer screen.
+
+
+-------------------------------------------------------------------------------
+3. COPYING THE PROJECT TO ANOTHER COMPUTER
+-------------------------------------------------------------------------------
+
+Copy the whole "Gas_Leakage_Detection" folder (USB drive, zip file, Git, etc.),
+BUT leave out these folders:
+
+  venv\        The Python environment. It only works on the computer where it
+               was created - always create a new one (step 4 / 5).
+  __pycache__  Temporary Python files. Recreated automatically.
+  data\        Your database (accounts, sensor history, alerts) and your
+               session secret key. Leave it out for a fresh install.
+               Copy it ONLY if you want to move your accounts and history too
+               (and then keep it private - it contains password hashes).
+
+Everything else must be copied, especially:
+  app.py, gasguard\, templates\, static\ (including static\vendor\),
+  model\gas_leakage_random_forest.pkl, dataset\, requirements.txt
+
+Tip: to make a zip for sharing, zip the folder and then delete venv\ and
+data\ from inside the zip.
+
+
+-------------------------------------------------------------------------------
+4. INSTALLING ON WINDOWS
+-------------------------------------------------------------------------------
+
+Do this ONCE on each computer.
+
+Step 1 - Open a terminal in the project folder
+    Open the "Gas_Leakage_Detection" folder in File Explorer, click the
+    address bar, type  cmd  and press Enter. A Command Prompt opens there.
+
+Step 2 - Create a virtual environment (a private Python for this project)
+
+      py -3.11 -m venv venv
+
+    (If you don't have the "py" launcher, use:  python -m venv venv )
+    (With Python 3.12 / 3.13 use  py -3.12  or  py -3.13 )
+
+Step 3 - Activate it
+
+      venv\Scripts\activate
+
+    Your prompt now starts with (venv).
+    If PowerShell says "running scripts is disabled", either use Command
+    Prompt (cmd) instead, or run once:
+      Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+
+Step 4 - Install the required packages (takes a few minutes)
+
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
+
+Installation is finished. Go to section 6 to run it.
+
+
+-------------------------------------------------------------------------------
+5. INSTALLING ON macOS / LINUX
+-------------------------------------------------------------------------------
+
+Open a terminal in the project folder, then:
+
+      python3 -m venv venv
+      source venv/bin/activate
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
+
+On Ubuntu/Debian, if "venv" is missing:   sudo apt install python3-venv
+
+
+-------------------------------------------------------------------------------
+6. RUNNING THE APPLICATION (EVERY TIME)
+-------------------------------------------------------------------------------
+
+1. Open a terminal in the project folder.
+2. Activate the virtual environment:
+      Windows:       venv\Scripts\activate
+      macOS/Linux:   source venv/bin/activate
+3. Start the server:
+      python app.py
+4. Wait for the line:   * Running on http://127.0.0.1:5000
+5. Open your browser at:
+
+      http://127.0.0.1:5000
+
+Keep the terminal window open while you use the app.
+To stop the server, click the terminal and press  Ctrl + C.
+
+Shortcut without activating (Windows):   venv\Scripts\python app.py
+
+Use a different port if 5000 is busy:
+      Windows (cmd):   set "PORT=5050" && python app.py
+      macOS/Linux:     PORT=5050 python app.py
+
+Let other devices on the same Wi-Fi (e.g. your phone) open it:
+      Windows (cmd):   set "HOST=0.0.0.0" && python app.py
+      macOS/Linux:     HOST=0.0.0.0 python app.py
+    Then open  http://<this-computer's-IP>:5000  on the other device
+    (find the IP with "ipconfig" on Windows or "ip addr" on Linux).
+    Note: browsers only allow GPS location on 127.0.0.1/localhost or HTTPS.
+
+
+-------------------------------------------------------------------------------
+7. FIRST USE: CREATE YOUR ACCOUNT
+-------------------------------------------------------------------------------
+
+1. On the home page click  "Get started"  (or "Create free account").
+2. Enter your name, email and a password
+   (at least 8 characters, with letters and numbers).
+3. You are logged in and taken to the dashboard.
+
+  * The FIRST account created on a computer becomes the ADMINISTRATOR.
+  * Next time, use  "Log in"  with the same email and password.
+  * "Keep me logged in" remembers you for 30 days on that browser.
+  * After 5 wrong passwords, login is locked for 15 minutes (security).
+  * Log out from the round avatar button at the top-right of the dashboard.
+
+
+-------------------------------------------------------------------------------
+8. HOW TO USE EACH PART OF THE APPLICATION
+-------------------------------------------------------------------------------
+
+The dashboard has tabs along the top.
+
+PREDICT LEAKAGE  (the first tab)
+  - Type one reading for each of the 7 sensors (raw values 0-1023),
+    or click "Safe sample" / "Leak sample" to fill in example values.
+  - Click "Predict Gas Leakage".
+  - You get: Leak / No Leak, confidence, risk score (0-100), severity,
+    which sensors cause the risk, and what to do.
+  - Severity levels: SAFE 0-19, LOW 20-39, MODERATE 40-59,
+    HIGH 60-79, CRITICAL 80-100.
+  - A HIGH or CRITICAL result sounds the alarm (see "Alarm sound" below).
+
+LIVE MONITORING
+  - Overall status, highest risk, active alerts, sensor health and closed
+    valves for all zones, updated every 2 seconds.
+  - Click a zone card to open it in Zone Monitor.
+  - "Active Alerts": click "Acknowledge" when an alert has been handled.
+
+ZONE MONITOR
+  - Risk gauge, AI risk assessment, gas levels per sensor, trend table and
+    live charts for the selected zone (choose the zone at the top).
+  - Emergency Shutdown: closes the zone's gas valve. Reopen it only after
+    the leak has been found and fixed.
+  - Simulation Controls (for demonstrations):
+        "Simulate gas leak"      - plays a real leak episode in this zone
+        "Simulate sensor fault"  - makes one sensor get stuck
+        "Return to normal"       - stops the simulation
+    Alerts caused by simulation are labelled SIMULATION.
+
+HISTORY & TRENDS
+  - Choose a zone and a time range (15 min to 7 days).
+  - Charts of risk and all sensors, statistics, time spent in each severity,
+    and a list of leak episodes.
+  - "Export CSV" downloads the readings for Excel.
+
+EQUIPMENT
+  - Health of every sensor: offline, stuck, out of range, noisy or drifting.
+
+EMERGENCY
+  - SOS: press the big red SOS button (or the floating SOS button on any
+    page). You have 3 seconds to cancel. It records the alert with your GPS
+    location and offers Call / SMS / WhatsApp options.
+  - GPS: "Locate me" (allow location in the browser), "Share location".
+  - Nearby services: "Find services" lists the closest fire stations,
+    hospitals and police with distance and directions.
+  - Emergency contacts: add the people who should get your SOS message.
+  - Default emergency numbers are 112 / 101 (fire) / 108 (ambulance);
+    change them in the .env file (section 9) for your country.
+
+AI ASSISTANT
+  - Ask questions like "What is the current status?" or
+    "I smell gas, what should I do?". It knows the live status of every zone.
+  - Works offline with built-in answers. With an Anthropic API key
+    (section 9) it uses the online AI for richer answers.
+
+CLOUD & DEVICES
+  - Shows whether each zone is using the simulator or a real device,
+    and the server settings.
+
+ALARM SOUND AND NOTIFICATIONS
+  - The alarm is ON by default. Browsers only allow sound after you click
+    somewhere on the page once - so click anywhere after opening the
+    dashboard (the header then shows "Alarm on").
+  - If an emergency arrives before any click, press "Play alarm" in the red
+    banner. "Stop alarm" in the header silences it; the speaker button mutes.
+  - Click "Notifications" once to allow pop-up alerts from the browser.
+
+
+-------------------------------------------------------------------------------
+9. OPTIONAL SETTINGS (.env FILE)
+-------------------------------------------------------------------------------
+
+Nothing needs configuring for normal use. To change settings, copy the file
+".env.example" to ".env" (same folder), open it in Notepad and add lines like:
+
+    EMERGENCY_NUMBER=112
+    FIRE_NUMBER=101
+    AMBULANCE_NUMBER=108
+    ANTHROPIC_API_KEY=your-key            (online AI assistant)
+    INGEST_API_KEY=a-long-random-secret   (required for real devices on a network)
+    ALLOW_REGISTRATION=false              (stop new sign-ups)
+    PORT=5000
+    HOST=127.0.0.1
+
+Save, then restart the app (Ctrl+C, then python app.py).
+The .env file holds secrets - never share it or upload it.
+The full list of settings is in README.md, section "Configuration".
+
+
+-------------------------------------------------------------------------------
+10. CONNECTING REAL GAS SENSORS (ESP32)
+-------------------------------------------------------------------------------
+
+The folder  devices\esp32_gas_node\  contains a ready program for an ESP32
+board with the 7 MQ sensors, a buzzer and a gas-valve relay.
+
+1. Open  esp32_gas_node.ino  in the Arduino IDE (install the "ESP32" board
+   package and the "ArduinoJson" library).
+2. Fill in your Wi-Fi name and password, the server address
+   (e.g. http://192.168.1.20:5000/api/readings), the INGEST_API_KEY from
+   your .env file, and the zone (Z1 Kitchen, Z2 Boiler Room, Z3 LPG Storage,
+   Z4 Laboratory).
+3. Upload it. As soon as the board sends data, that zone switches from the
+   simulator to the real sensor.
+
+Notes:
+  - Start the server with HOST=0.0.0.0 so the board can reach it, and set
+    INGEST_API_KEY (devices on the network are refused without it).
+  - New MQ sensors need 24-48 hours of burn-in before readings are stable.
+
+
+-------------------------------------------------------------------------------
+11. RETRAINING THE AI MODEL
+-------------------------------------------------------------------------------
+
+The trained model is  model\gas_leakage_random_forest.pkl.
+It must be used with the same scikit-learn version it was created with
+(1.9.0, installed by requirements.txt).
+
+To retrain it (for example with a new dataset in dataset\):
+
+      python train_model.py
+
+Then restart the app. To test the model from the terminal:
+
+      python predict.py
+
+
+-------------------------------------------------------------------------------
+12. STOPPING, RESETTING AND BACKING UP
+-------------------------------------------------------------------------------
+
+Stop the app ........ press Ctrl + C in the terminal.
+
+Back up ............. copy the  data\  folder (while the app is stopped).
+                      It contains all accounts, sensor history, alerts,
+                      SOS records and contacts.
+
+Start fresh ......... stop the app and delete the  data\  folder.
+                      Everything (accounts, history) is removed; the next
+                      account you create becomes the administrator.
+
+Forgot password ..... there is no email reset. Either create a new account,
+                      or (fresh start) delete the data\ folder.
+
+
+-------------------------------------------------------------------------------
+13. TROUBLESHOOTING
+-------------------------------------------------------------------------------
+
+"python" / "py" is not recognized
+    Python is not installed or not on PATH. Reinstall Python and tick
+    "Add python.exe to PATH".
+
+"No matching distribution found" or errors while installing packages
+    Your Python is too old. Check with  py --version  - you need 3.11+.
+    Also upgrade pip:  python -m pip install --upgrade pip
+
+"No module named flask" (or pandas, sklearn, ...)
+    The virtual environment is not active. Run  venv\Scripts\activate
+    (Windows) or  source venv/bin/activate  (macOS/Linux) and try again.
+
+"Address already in use" / port 5000 busy
+    Another program (or another copy of this app) uses port 5000.
+    Close it, or start with a different port (section 6).
+
+The page looks plain / unstyled, or the map is empty
+    No internet connection. Styling, fonts, charts and maps load from the
+    internet.
+
+The login page says "Your session expired"
+    Refresh the page (F5) and try again.
+
+No alarm sound
+    Click anywhere on the dashboard once, check the speaker button is not
+    muted, and check your computer's volume.
+
+"Locate me" does not work
+    Allow location access in the browser. GPS only works on
+    http://127.0.0.1:5000, http://localhost:5000 or an HTTPS address.
+
+Warning about "InconsistentVersionWarning" or the model fails to load
+    The installed scikit-learn version differs from 1.9.0. Reinstall with
+    pip install -r requirements.txt, or retrain with  python train_model.py.
+
+Old design still showing after an update
+    Press Ctrl + F5 in the browser to reload without the cache.
+
+
+-------------------------------------------------------------------------------
+14. PROJECT FOLDER OVERVIEW
+-------------------------------------------------------------------------------
+
+  app.py                      Starts the web application (run this)
+  requirements.txt            List of Python packages to install
+  HOW_TO_INSTALL_AND_USE.txt  This guide
+  README.md                   Technical documentation for developers
+  .env.example                Template for optional settings
+  Procfile                    For hosting on a cloud server (Linux)
+  gasguard\                   Application logic (AI analysis, monitoring,
+                              database, login security, assistant)
+  templates\                  Web pages (home, login, register, dashboard)
+  static\                     Styles, scripts, 3D scene, animation libraries
+  model\                      The trained AI model
+  dataset\                    Sensor dataset used for training and simulation
+  devices\esp32_gas_node\     Program for a real ESP32 sensor board
+  train_model.py              Retrains the AI model
+  predict.py                  Command-line prediction test
+  data\                       Created automatically: database + secret key
+  venv\                       Created during installation (do not copy)
+
+===============================================================================
